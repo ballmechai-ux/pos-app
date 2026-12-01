@@ -70,7 +70,7 @@ loadScriptWithMirrors([
   body {
     font-family:'Sarabun','Segoe UI',sans-serif;
     background: linear-gradient(180deg, var(--ink) 0%, var(--ink-2) 100%);
-    min-height:100vh; color:var(--text); padding-bottom:88px;
+    min-height:100vh; color:var(--text); padding-bottom:24px;
     font-feature-settings:"tnum" 1;
   }
   header {
@@ -736,7 +736,7 @@ loadScriptWithMirrors([
     </div>
     <div class="report-menu-item" data-report-section="danger">
       <div class="rmi-icon">⚠️</div>
-      <div class="rmi-text"><div class="rmi-title" data-i18n="rm.danger.t">โซนอันตราย</div><div class="rmi-sub" data-i18n="rm.danger.s">ศูนย์จัดการลบข้อมูล</div></div>
+      <div class="rmi-text"><div class="rmi-title" data-i18n="rm.danger.t">ข้อมูล / โซนอันตราย</div><div class="rmi-sub" data-i18n="rm.danger.s">สำรอง · นำเข้า · ลบข้อมูล</div></div>
       <div class="rmi-chev">›</div>
     </div>
   </div>
@@ -969,6 +969,14 @@ loadScriptWithMirrors([
   <div class="report-section" id="reportSection-danger">
     <div class="report-section-back" data-report-back>← กลับ</div>
     <div class="card">
+      <div class="label" style="margin-bottom:8px;">💾 สำรอง / นำเข้าข้อมูล</div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn-flat" id="exportBtn" style="flex:1;">⬇️ Export</button>
+        <button class="btn-flat" id="importDataBtn" style="flex:1;">⬆️ Import</button>
+      </div>
+      <div style="font-size:11px; opacity:.6; text-align:center; margin-top:8px;">ต้องใส่รหัส PIN ระดับสูงสุดทุกครั้ง — Import จะนำข้อมูลจากไฟล์มาแทนที่ข้อมูลปัจจุบัน</div>
+    </div>
+    <div class="card">
       <div class="label" style="color:#ff8a8a; margin-bottom:8px;">⚠️ โซนอันตราย</div>
       <div class="btn-flat btn-red" id="openDeleteCenterBtn" style="text-align:center;">🗑️⚠️ ศูนย์จัดการลบข้อมูล</div>
       <div style="font-size:11px; opacity:.6; text-align:center; margin-top:8px;">ต้องใส่รหัส PIN ระดับสูงสุด (แยกจาก PIN ปกติ) — ลบแล้วกู้คืนไม่ได้</div>
@@ -978,10 +986,6 @@ loadScriptWithMirrors([
 
 </div>
 
-<div class="footer-actions">
-  <button class="btn-flat" id="exportBtn">⬇️ Export</button>
-  <button class="btn-flat" id="importDataBtn">⬆️ Import</button>
-</div>
 <input type="file" id="importFile" accept=".json" style="display:none">
 
 <!-- Product Modal -->
@@ -1782,7 +1786,7 @@ const translations = {
     'rm.custdebt.t':'สมุดหนี้ลูกค้า','rm.custdebt.s':'ยอดค้างชำระ + เก็บเงิน',
     'rm.paydocs.t':'เอกสารจ่ายเงิน/ถอนเก็บ','rm.paydocs.s':'ใบจ่ายฝากขาย และใบถอนฝากธนาคาร',
     'rm.disctags.t':'ป้ายลดราคาที่ใช้งานอยู่','rm.disctags.s':'บาร์โค้ดเฉพาะติดสินค้า',
-    'rm.danger.t':'โซนอันตราย','rm.danger.s':'ศูนย์จัดการลบข้อมูล'
+    'rm.danger.t':'ข้อมูล / โซนอันตราย','rm.danger.s':'สำรอง · นำเข้า · ลบข้อมูล'
   },
   en: {
     'tile.sell':'Sell','tile.stock':'Stock','tile.import':'Import','tile.bills':'Bills','tile.report':'Report',
@@ -1800,7 +1804,7 @@ const translations = {
     'rm.custdebt.t':'Customer Debt Book','rm.custdebt.s':'Outstanding balance + collect',
     'rm.paydocs.t':'Payment/Withdrawal Documents','rm.paydocs.s':'Consignment payment & bank deposit slips',
     'rm.disctags.t':'Active Discount Tags','rm.disctags.s':'Barcode stickers on products',
-    'rm.danger.t':'Danger Zone','rm.danger.s':'Data deletion center'
+    'rm.danger.t':'Data / Danger Zone','rm.danger.s':'Backup · Import · Delete'
   }
 };
 function getPageInfo(pageKey){
@@ -5424,7 +5428,7 @@ document.getElementById('printTransferSummaryBtn').addEventListener('click', ()=
 });
 
 // ================= EXPORT / IMPORT DATA =================
-document.getElementById('exportBtn').addEventListener('click', ()=>{
+function doExportData(){
   const payload = { products, sales, purchases, withdraws, adjustments };
   const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
@@ -5437,8 +5441,13 @@ document.getElementById('exportBtn').addEventListener('click', ()=>{
   localStorage.setItem(K_LAST_BACKUP, String(Date.now()));
   checkBackupReminder();
   toast('ส่งออกไฟล์แล้ว บันทึกไว้ในที่ปลอดภัยด้วยนะครับ');
+}
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  requirePin('กรอกรหัส PIN ระดับสูงสุด เพื่อส่งออกข้อมูลสำรอง', doExportData, 'admin');
 });
-document.getElementById('importDataBtn').addEventListener('click', ()=>document.getElementById('importFile').click());
+document.getElementById('importDataBtn').addEventListener('click', ()=>{
+  requirePin('กรอกรหัส PIN ระดับสูงสุด เพื่อนำเข้าข้อมูล (จะแทนที่ข้อมูลปัจจุบัน)', ()=>document.getElementById('importFile').click(), 'admin');
+});
 document.getElementById('importFile').addEventListener('change', (e)=>{
   const file = e.target.files[0];
   if(!file) return;
